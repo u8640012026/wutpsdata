@@ -11,24 +11,33 @@ jobs:
     name: 🩺 守護打卡與健康探測
     runs-on: ubuntu-latest
     steps:
-      - name: 🚀 發送 Supabase REST 資料庫網關探針
+      - name: 🚀 雙軌保活探測 (Vercel Keepalive API + Supabase REST)
         run: |
           echo "======================================================="
           echo "🏫 霧臺國小 校務行政大平台 - Supabase 自動保活與健康巡檢"
           echo "======================================================="
+
+          # 1. 呼叫 Vercel 後端 /api/keepalive（使用 Service Role Key 執行真實資料庫查詢）
+          VERCEL_STATUS=$(curl -s -o /tmp/vercel_resp.json -w "%{http_code}" --max-time 20 \
+            "https://wutpsdata.vercel.app/api/keepalive")
+          echo "Vercel /api/keepalive 狀態碼: $VERCEL_STATUS"
+          cat /tmp/vercel_resp.json || true
+          echo ""
+
+          # 2. 直接探測 Supabase REST 網關（僅帶 apikey，避免將 sb_publishable_* 誤放入 Authorization Bearer JWT 導致 401）
           SUPABASE_URL="https://kxedexdzlnyqkeemepyu.supabase.co"
           SUPABASE_KEY="${{ secrets.VITE_SUPABASE_ANON_KEY || 'sb_publishable_wDxB3SDN4I5F5_XImtCQXQ_-tX8K_pY' }}"
 
-          HTTP_STATUS=$(curl -s -o /tmp/resp.json -w "%{http_code}" \
+          REST_STATUS=$(curl -s -o /tmp/rest_resp.json -w "%{http_code}" --max-time 20 \
             "${SUPABASE_URL}/rest/v1/staff?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_KEY}")
+            -H "apikey: ${SUPABASE_KEY}")
+          echo "Supabase REST 直接探測狀態碼: $REST_STATUS"
+          cat /tmp/rest_resp.json || true
+          echo ""
 
-          echo "HTTP 狀態碼: $HTTP_STATUS"
-          if [ "$HTTP_STATUS" -eq 200 ]; then
+          if [ "$VERCEL_STATUS" -eq 200 ] || [ "$REST_STATUS" -eq 200 ]; then
             echo "✅ 成功打卡！Supabase 運作健康，7 天無活動休眠計時器已成功重置！"
-            echo "📊 探測回應: $(cat /tmp/resp.json)"
           else
-            echo "⚠️ 連線狀態碼: $HTTP_STATUS"
-            cat /tmp/resp.json || true
+            echo "❌ 保活探測失敗！Supabase 可能已休眠（請至 Supabase Dashboard 點擊 Restore project）或連線異常。"
+            exit 1
           fi

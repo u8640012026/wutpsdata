@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { roleTags, isSuperAdmin } from '../src/lib/staffAccess.js';
-import { authenticateApiRequest } from './line_auth.js';
+import { authenticateApiRequest } from './_lib/line_auth.js';
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL || 'https://kxedexdzlnyqkeemepyu.supabase.co',

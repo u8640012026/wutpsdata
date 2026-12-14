@@ -10,6 +10,7 @@
  */
 
 // 霧臺國小校務系統 API 端點
+var VERCEL_KEEPALIVE_URL = 'https://wutpsdata.vercel.app/api/keepalive';
 var VERCEL_API_URL = 'https://wutpsdata.vercel.app/api/calendar';
 var VERCEL_WEBHOOK_URL = 'https://wutpsdata.vercel.app/api/line_webhook';
 
@@ -99,14 +100,21 @@ function autoScheduleNextTuesdayMeeting() {
  */
 function keepAliveHeartbeat() {
   try {
-    // 1. 保活行事曆與 Supabase 資料庫
+    // 1. 優先呼叫 /api/keepalive 執行真實 Supabase 資料庫查詢，防止 7 天閒置休眠
+    var keepaliveRes = UrlFetchApp.fetch(VERCEL_KEEPALIVE_URL, {
+      method: 'get',
+      muteHttpExceptions: true
+    });
+    Logger.log('Supabase 保活心跳狀態碼：' + keepaliveRes.getResponseCode() + ' ' + keepaliveRes.getContentText());
+
+    // 2. 保活行事曆 API
     var calRes = UrlFetchApp.fetch(VERCEL_API_URL + '?type=only_all', {
       method: 'get',
       muteHttpExceptions: true
     });
     Logger.log('行事曆保活心跳成功，HTTP 狀態碼：' + calRes.getResponseCode());
 
-    // 2. 保活 LINE AI 自動問答 Webhook 實例
+    // 3. 保活 LINE AI 自動問答 Webhook 實例
     var webhookRes = UrlFetchApp.fetch(VERCEL_WEBHOOK_URL, {
       method: 'get',
       muteHttpExceptions: true

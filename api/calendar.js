@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
-import { authenticateApiRequest } from './line_auth.js';
+import { authenticateApiRequest } from './_lib/line_auth.js';
 import { isSuperAdmin, roleTags } from '../src/lib/staffAccess.js';
 
 const supabase = createClient(

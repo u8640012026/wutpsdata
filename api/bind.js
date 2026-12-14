@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { isSuperAdmin } from '../src/lib/staffAccess.js';
-import { verifyLineIdToken } from './line_auth.js';
+import { verifyLineIdToken } from './_lib/line_auth.js';
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL || 'https://kxedexdzlnyqkeemepyu.supabase.co',

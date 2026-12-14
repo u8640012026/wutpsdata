@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyLineIdToken } from '../api/line_auth.js';
+import { verifyLineIdToken } from '../api/_lib/line_auth.js';
 
 process.env.NODE_ENV = 'test';
 process.env.VITE_SUPABASE_URL = 'https://database.test';
