@@ -41,3 +41,26 @@ jobs:
             echo "❌ 保活探測失敗！Supabase 可能已休眠（請至 Supabase Dashboard 點擊 Restore project）或連線異常。"
             exit 1
           fi
+
+      - name: 📥 檢出程式碼以檢查活動天數
+        if: always()
+        uses: actions/checkout@v4
+
+      - name: 🛡️ 超過 45 天自動續命 (防止 GitHub 60 天無活動停用排程)
+        if: always()
+        run: |
+          LAST_COMMIT_TS=$(git log -1 --format=%ct)
+          NOW_TS=$(date +%s)
+          DAYS_SINCE=$(( (NOW_TS - LAST_COMMIT_TS) / 86400 ))
+          echo "距離上次 commit 已過天數: ${DAYS_SINCE} 天"
+
+          if [ "$DAYS_SINCE" -ge 45 ]; then
+            echo "🔄 已超過 45 天無程式碼活動，自動推送空紀錄以重置 GitHub 60 天計時器..."
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "chore(keepalive): renew 60-day GitHub Actions activity timer"
+            git push origin HEAD:main
+            echo "✅ GitHub 60 天活動計時器已成功續命！"
+          else
+            echo "✅ 距離 60 天停用門檻尚餘 $((60 - DAYS_SINCE)) 天，本次無需推送續命紀錄。"
+          fi
